@@ -47,6 +47,9 @@ CatEngine needs to build (see its `install.sh`).
     the flags in `BuildPlatforms.yaml` in that folder.
 - **Projects**:
   - Makes a new project with `CatEditor --new-project <folder> <name>`, or adds one you have.
+  - New projects start from a template: **2D**, **3D** (a lit scene with physics) or **VR Ready**
+    (the Vulkan renderer, and the OpenXR package with its XR Rig). Engines older than templates
+    (no `Editor.ProjectTemplates` in their `Features.yaml`) make their own default.
   - Opens a project with `CatEditor <Project.catproj>`, run from the engine's folder.
   - Picks the engine itself unless you choose one: the engine whose version saved the project (its
     `.catproj` keeps an `EngineVersion`), else the newest engine.

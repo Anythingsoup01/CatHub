@@ -140,8 +140,11 @@ public:
   void RemoveProject(const fs::path &file);
   void RefreshProjects(); // (names and versions read again)
   bool OpenProject(const ProjectEntry &project, std::string &error);
-  // CatEditor --new-project <parent> <name>, with `engine`.
-  bool CreateProject(const fs::path &parent, const std::string &name, const std::string &engine, std::string &error);
+  // CatEditor --new-project <parent> <name> [--template <projectTemplate>], with `engine`.
+  // projectTemplate: "2d", "3d" or "vr" (engines with Editor.ProjectTemplates), or "" for the
+  // engine's own default.
+  bool CreateProject(const fs::path &parent, const std::string &name, const std::string &engine,
+                     const std::string &projectTemplate, std::string &error);
 
   bool Busy() const { return m_Busy; }
   std::string BusyWith();

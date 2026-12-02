@@ -440,7 +440,7 @@ bool Hub::OpenProject(const ProjectEntry &project, std::string &error) {
 }
 
 bool Hub::CreateProject(const fs::path &parent, const std::string &name, const std::string &engineName,
-                        std::string &error) {
+                        const std::string &projectTemplate, std::string &error) {
   const Engine *engine = FindEngine(engineName);
   if (!engine || !engine->Built()) {
     error = "pick an engine that's built";
@@ -460,7 +460,15 @@ bool Hub::CreateProject(const fs::path &parent, const std::string &name, const s
     error = (parent / name).string() + " exists already";
     return false;
   }
-  if (!Process::Launch({engine->Editor().string(), "--new-project", parent.string(), name}, engine->Root)) {
+  std::vector<std::string> args = {engine->Editor().string(), "--new-project", parent.string(), name};
+  if (!projectTemplate.empty()) {
+    if (!engine->Features.Has("Editor.ProjectTemplates")) {
+      error = engine->Name + " has no project templates (Editor.ProjectTemplates): pick a newer engine";
+      return false;
+    }
+    args.insert(args.end(), {"--template", projectTemplate});
+  }
+  if (!Process::Launch(args, engine->Root)) {
     error = "couldn't start " + engine->Editor().string();
     return false;
   }

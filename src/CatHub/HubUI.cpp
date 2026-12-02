@@ -10,6 +10,7 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <iterator>
 
 namespace CatHub {
 
@@ -261,6 +262,63 @@ void DrawLogo(ImDrawList *draw, ImVec2 c) {
   draw->AddCircleFilled(c + ImVec2{4, 0}, 1.6f, Col(kSidebar));
 }
 
+// ---- Project templates ----
+
+struct ProjectTemplate {
+  const char *Id; // CatEditor --new-project ... --template <Id>
+  const char *Name, *Summary, *Details;
+};
+constexpr ProjectTemplate kTemplates[] = {
+    {"2d", "2D", "A 2D world",
+     "Sprites and 2D physics: the 2D sample scene, with a player on the ground and an enemy."},
+    {"3d", "3D", "A 3D world",
+     "A lit 3D scene with physics: a camera and a light over the ground, and a cube and a sphere that fall "
+     "onto it when you press Play."},
+    {"vr", "VR Ready", "A 3D world for headsets",
+     "The 3D scene on the Vulkan renderer, with the OpenXR package: it's downloaded as the project first "
+     "opens, and its XR Rig takes the camera's place. Needs an OpenXR runtime (SteamVR, Monado, WiVRn...); "
+     "without a headset, the rig's simulator stands in."},
+};
+
+void DrawTemplateIcon(ImDrawList *draw, int index, ImVec2 c, ImU32 color, ImU32 back) {
+  if (index == 0) { // a sprite and a ball
+    draw->AddRectFilled(c + ImVec2{-12, -1}, c + ImVec2{1, 11}, color, 2.0f);
+    draw->AddCircleFilled(c + ImVec2{6, -5}, 6.5f, color);
+  } else if (index == 1) { // a cube
+    const ImVec2 top = c + ImVec2{0, -12}, ur = c + ImVec2{11, -6}, lr = c + ImVec2{11, 6}, bottom = c + ImVec2{0, 12},
+                 ll = c + ImVec2{-11, 6}, ul = c + ImVec2{-11, -6}, mid = c;
+    draw->AddQuadFilled(ul, top, ur, mid, color);
+    draw->AddQuadFilled(ul, mid, bottom, ll, (color & 0x00FFFFFF) | 0xB0000000);
+    draw->AddQuadFilled(mid, ur, lr, bottom, (color & 0x00FFFFFF) | 0x70000000);
+  } else { // a headset
+    draw->AddRectFilled(c + ImVec2{-14, -8}, c + ImVec2{14, 8}, color, 6.0f);
+    draw->AddCircleFilled(c + ImVec2{-6.5f, 0}, 3.8f, back);
+    draw->AddCircleFilled(c + ImVec2{6.5f, 0}, 3.8f, back);
+    draw->AddTriangleFilled(c + ImVec2{-3.5f, 8.5f}, c + ImVec2{3.5f, 8.5f}, c + ImVec2{0, 3.5f}, back);
+  }
+}
+
+// A template to pick: its icon, name and what it is.
+bool TemplateCard(int index, bool selected, bool enabled) {
+  const ProjectTemplate &t = kTemplates[index];
+  const ImVec2 pos = ImGui::GetCursorScreenPos(), size{ImGui::GetContentRegionAvail().x, 64};
+  ImGui::PushID(index);
+  const bool clicked = ImGui::InvisibleButton("##Template", size) && enabled;
+  const bool hovered = ImGui::IsItemHovered();
+  ImGui::PopID();
+  ImDrawList *draw = ImGui::GetWindowDrawList();
+  draw->AddRectFilled(pos, pos + size, Col(selected ? kActive : hovered && enabled ? kHover : kSurface), 6.0f);
+  if (selected)
+    draw->AddRect(pos, pos + size, Col(kAccent), 6.0f, 0, 2.0f);
+  const float alpha = enabled ? 1.0f : 0.4f;
+  const ImVec2 box = pos + ImVec2{10, 10};
+  draw->AddRectFilled(box, box + ImVec2{44, 44}, Col(kSidebar), 6.0f);
+  DrawTemplateIcon(draw, index, box + ImVec2{22, 22}, Col(selected ? kAccent : kTextDim, alpha), Col(kSidebar));
+  draw->AddText(Fonts.Bold, Fonts.Bold->FontSize, pos + ImVec2{66, 13}, Col(kText, alpha), t.Name);
+  draw->AddText(Fonts.Regular, Fonts.Regular->FontSize, pos + ImVec2{66, 35}, Col(kTextDim, alpha), t.Summary);
+  return clicked;
+}
+
 } // namespace
 
 void HubUI::Error(const std::string &message) {
@@ -492,7 +550,39 @@ void HubUI::DrawNewProject() {
   }
   if (!ImGui::BeginPopupModal("New project", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     return;
-  const float width = 440;
+  const Engine *engine = m_Hub.FindEngine(m_NewEngine);
+  // Engines older than templates make their own default (a 2D project).
+  const bool templates = !engine || engine->Features.Has("Editor.ProjectTemplates");
+
+  // ---- The templates, on the left ----
+  ImGui::BeginGroup();
+  ImGui::TextDisabled("Template");
+  ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {8, 6});
+  ImGui::BeginChild("##Templates", {300, 3 * 70.0f});
+  for (int i = 0; i < (int)std::size(kTemplates); ++i)
+    if (TemplateCard(i, templates && m_NewTemplate == i, templates))
+      m_NewTemplate = i;
+  ImGui::EndChild();
+  ImGui::PopStyleVar();
+  ImGui::EndGroup();
+  ImGui::SameLine(0, 20);
+
+  // ---- What it is, and where it goes, on the right ----
+  const float width = 400;
+  ImGui::BeginGroup();
+  const ProjectTemplate &chosen = kTemplates[templates ? m_NewTemplate : 0];
+  ImGui::PushFont(Fonts.Title);
+  ImGui::TextUnformatted(templates ? chosen.Name : "Default");
+  ImGui::PopFont();
+  ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
+  if (templates)
+    ImGui::TextDisabled("%s", chosen.Details);
+  else
+    ImGui::TextColored(kWarn, "%s has no templates: it makes its own default project (2D). Pick a newer engine for 3D or VR.",
+                       engine->Name.c_str());
+  ImGui::PopTextWrapPos();
+  ImGui::Dummy({0, 6});
+
   FieldLabel("Project name");
   ImGui::SetNextItemWidth(width);
   ImGui::InputText("##Name", &m_NewName);
@@ -514,9 +604,11 @@ void HubUI::DrawNewProject() {
     }
     ImGui::EndCombo();
   }
-  ImGui::PushTextWrapPos(width);
+  ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
   ImGui::TextDisabled("It's made in %s", (fs::path(m_NewParent) / m_NewName).string().c_str());
   ImGui::PopTextWrapPos();
+  ImGui::EndGroup();
+
   ImGui::Dummy({0, 8});
   AlignRight(100 * 2 + ImGui::GetStyle().ItemSpacing.x);
   if (ImGui::Button("Cancel", {100, 0}))
@@ -525,7 +617,7 @@ void HubUI::DrawNewProject() {
   ImGui::BeginDisabled(m_NewName.empty() || m_NewEngine.empty());
   if (PrimaryButton("Create", {100, 0})) {
     std::string error;
-    if (!m_Hub.CreateProject(m_NewParent, m_NewName, m_NewEngine, error))
+    if (!m_Hub.CreateProject(m_NewParent, m_NewName, m_NewEngine, templates ? chosen.Id : "", error))
       Error("Couldn't make it: " + error);
     ImGui::CloseCurrentPopup();
   }

@@ -43,6 +43,7 @@ private:
   std::string m_CustomName, m_CustomURL, m_CustomRef = "main";
   std::string m_LocalRoot, m_LocalLabel = "local";
   std::string m_NewName = "NewProject", m_NewParent, m_NewEngine;
+  int m_NewTemplate = 1; // (an index into the templates: 3D)
   bool m_OpenNewProject = false;
   std::string m_Error;
   bool m_ShowError = false;
