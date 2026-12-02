@@ -3,6 +3,16 @@
 Installs CatEngine versions and opens your projects with the right one. It's a program of its own
 (C++, Dear ImGui, GLFW), separate from the engine, for Linux and Windows.
 
+## Installing (Linux)
+
+```
+./install.sh deps      # the system packages (asks for sudo)
+./install.sh           # builds it; installs a `cathub` command and a desktop entry
+```
+
+Without a checkout: `curl -fsSL https://raw.githubusercontent.com/Anythingsoup01/CatHub/main/install.sh | bash`.
+`./install.sh update`, `reinstall`, `status` and `uninstall` do what they say; `--help` lists the options.
+
 ## Building
 
 ```
@@ -17,7 +27,7 @@ CatEngine needs to build (see its `install.sh`).
 
 ## What it does
 
-- **Engines**:
+- **Installs** (engines):
   - Lists the releases, which are the tags of
     [CatEngine-CPP](https://github.com/Anythingsoup01/CatEngine-CPP).
   - Installs a release, or a branch, by cloning it with its submodules and building it.

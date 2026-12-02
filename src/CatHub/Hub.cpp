@@ -20,9 +20,10 @@ std::vector<BuildPlatform> KnownBuildPlatforms() {
   };
 }
 
+// Build jobs: 75% of the cores (the rest keep the computer usable while it builds).
 unsigned Jobs() {
   const unsigned n = std::thread::hardware_concurrency();
-  return n ? n : 4;
+  return n ? std::max(1u, n * 3 / 4) : 3;
 }
 } // namespace
 
