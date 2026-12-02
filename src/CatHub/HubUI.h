@@ -4,17 +4,21 @@
 
 namespace CatHub {
 
-// CatHub's window: Projects (open, create, add) and Engines (install releases, see what each
-// version has).
+// CatHub's window, laid out like Unity Hub: a sidebar (Projects, Installs) beside the page.
+// Projects: open, create, add. Installs: the engines installed (each with a page of its own:
+// build platforms, features), and Install Engine (a release or a branch).
 class HubUI {
 public:
   explicit HubUI(Hub &hub) : m_Hub(hub) {}
   void Draw();
 
 private:
+  void DrawSidebar();
   void DrawProjects();
   void DrawNewProject();
   void DrawEngines();
+  void DrawEngineList();
+  void DrawReleasePicker();
   void DrawEngine(Engine &engine);
   void DrawEngineBuildPlatforms(Engine &engine);
   void OpenInstall(const std::string &ref, bool branch);
@@ -33,7 +37,7 @@ private:
     BuildPlatform Platform;
     bool Install = true;
   };
-  bool m_OpenInstall = false, m_OpenAddLocal = false;
+  bool m_OpenInstall = false, m_OpenAddLocal = false, m_OpenReleases = false;
   std::string m_InstallRef, m_InstallLabel;
   std::vector<Pick> m_InstallPicks;
   std::string m_CustomName, m_CustomURL, m_CustomRef = "main";

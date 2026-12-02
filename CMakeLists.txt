@@ -51,6 +51,7 @@ add_executable(CatHub WIN32
   src/CatHub/Engines.cpp
   src/CatHub/Projects.cpp
   src/CatHub/HubUI.cpp
+  src/CatHub/Theme.cpp
 )
 target_include_directories(CatHub PRIVATE src)
 target_link_libraries(CatHub PRIVATE CatHubImGui yaml-cpp nfd)

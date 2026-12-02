@@ -1,6 +1,7 @@
 // CatHub: installs CatEngine versions and opens projects with them.
 #include "CatHub/Hub.h"
 #include "CatHub/HubUI.h"
+#include "CatHub/Theme.h"
 
 #include <GLFW/glfw3.h>
 #include <imgui.h>
@@ -17,7 +18,7 @@ int main() {
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-  GLFWwindow *window = glfwCreateWindow(1100, 700, "CatHub", nullptr, nullptr);
+  GLFWwindow *window = glfwCreateWindow(1200, 760, "CatHub", nullptr, nullptr);
   if (!window) {
     glfwTerminate();
     return 1;
@@ -33,8 +34,8 @@ int main() {
   std::error_code ec;
   CatHub::fs::create_directories(CatHub::ConfigDirectory(), ec);
   io.IniFilename = ini.c_str();
-  ImGui::StyleColorsDark();
-  ImGui::GetStyle().FrameRounding = 3.0f;
+  CatHub::Theme::LoadFonts();
+  CatHub::Theme::Apply();
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL3_Init("#version 330");
 
@@ -52,7 +53,7 @@ int main() {
       int w, h;
       glfwGetFramebufferSize(window, &w, &h);
       glViewport(0, 0, w, h);
-      glClearColor(0.1f, 0.1f, 0.11f, 1.0f);
+      glClearColor(CatHub::Theme::kBackground.x, CatHub::Theme::kBackground.y, CatHub::Theme::kBackground.z, 1.0f);
       glClear(GL_COLOR_BUFFER_BIT);
       ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
       glfwSwapBuffers(window);

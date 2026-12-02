@@ -81,6 +81,7 @@ struct ProjectEntry {
   std::string Name;           // from the .catproj
   std::string EngineVersion;  // the engine that last saved it ("" = older than the Hub)
   std::string Engine;         // the engine the user picked for it ("" = the one matching its version)
+  fs::file_time_type Modified{}; // (its .catproj's)
   bool Missing = false;
 };
 

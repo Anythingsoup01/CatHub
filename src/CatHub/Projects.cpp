@@ -13,6 +13,7 @@ ProjectEntry ReadProject(const fs::path &file) {
     project.Missing = true;
     return project;
   }
+  project.Modified = fs::last_write_time(file, ec);
   try {
     const YAML::Node node = YAML::LoadFile(file.string())["Project"];
     if (node) {
