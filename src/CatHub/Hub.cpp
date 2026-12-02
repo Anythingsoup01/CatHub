@@ -1,3 +1,4 @@
+#include <cctype>
 #include "CatHub/Hub.h"
 
 #include "CatHub/Process.h"
@@ -183,6 +184,20 @@ bool Hub::InstallBuildPlatform(const fs::path &engineRoot, BuildPlatform &platfo
                    fs::exists(dir / "bin" / (platform.Name + ".catbuild"), ec);
   if (!platform.Built && fs::exists(build, ec))
     Log(platform.Name + ": no " + platform.Name + ".catbuild was built (does its manifest name it " + platform.Name + "?)");
+  // The engine built for that platform, when it has a script for it (build-android.sh: the
+  // player for each Android ABI, with what the NDK hasn't downloaded and built). Without it, the
+  // platform has nothing to put in a game.
+  std::string lower = platform.Name;
+  for (char &c : lower)
+    c = (char)std::tolower((unsigned char)c);
+  const fs::path script = engineRoot / ("build-" + lower + ".sh");
+  if (platform.Built && fs::exists(script, ec)) {
+    Log("Building the engine for " + platform.Name + " (" + script.filename().string() + "): this takes a while");
+    if (!RunLogged({"bash", script.string(), "--jobs", std::to_string(Jobs())})) {
+      Log(platform.Name + ": the engine didn't build for it (see above); its targets stay unavailable");
+      platform.Built = false;
+    }
+  }
   return platform.Built;
 }
 
