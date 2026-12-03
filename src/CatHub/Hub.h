@@ -159,6 +159,10 @@ private:
   // Into <engine>/build/BuildPlatforms/<Name>: fetched at its ref (unless `fetch` is false), built
   // against the engine; returns it with its commit.
   bool InstallBuildPlatform(const fs::path &engineRoot, BuildPlatform &platform, bool fetch);
+  // The engine built for the platform by its script (build-android.sh), when it has one.
+  bool BuildEngineForPlatform(const fs::path &engineRoot, BuildPlatform &platform);
+  // The platforms' libraries, then the engine for each of them, last.
+  bool InstallBuildPlatforms(const fs::path &engineRoot, std::vector<BuildPlatform> &platforms, bool fetch);
   bool RunLogged(const std::vector<std::string> &args, const fs::path &directory = {});
   void Log(const std::string &line);
 

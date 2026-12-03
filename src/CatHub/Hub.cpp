@@ -184,21 +184,38 @@ bool Hub::InstallBuildPlatform(const fs::path &engineRoot, BuildPlatform &platfo
                    fs::exists(dir / "bin" / (platform.Name + ".catbuild"), ec);
   if (!platform.Built && fs::exists(build, ec))
     Log(platform.Name + ": no " + platform.Name + ".catbuild was built (does its manifest name it " + platform.Name + "?)");
-  // The engine built for that platform, when it has a script for it (build-android.sh: the
-  // player for each Android ABI, with what the NDK hasn't downloaded and built). Without it, the
-  // platform has nothing to put in a game.
+  return platform.Built;
+}
+
+// The engine built for a platform, when it has a script for it (build-android.sh: the player and
+// the script core for each Android ABI, with what the NDK hasn't downloaded and built). Run
+// last, once everything else is compiled. Without it, the platform has nothing to put in a game.
+bool Hub::BuildEngineForPlatform(const fs::path &engineRoot, BuildPlatform &platform) {
   std::string lower = platform.Name;
   for (char &c : lower)
     c = (char)std::tolower((unsigned char)c);
   const fs::path script = engineRoot / ("build-" + lower + ".sh");
-  if (platform.Built && fs::exists(script, ec)) {
-    Log("Building the engine for " + platform.Name + " (" + script.filename().string() + "): this takes a while");
-    if (!RunLogged({"bash", script.string(), "--jobs", std::to_string(Jobs())})) {
-      Log(platform.Name + ": the engine didn't build for it (see above); its targets stay unavailable");
-      platform.Built = false;
-    }
+  std::error_code ec;
+  if (!fs::exists(script, ec))
+    return true; // (the engine's desktop build is enough for it)
+  Log("-- CatEngine for " + platform.Name + " (" + script.filename().string() + "): this takes a while --");
+  if (!RunLogged({"bash", script.string(), "--jobs", std::to_string(Jobs())}, engineRoot)) {
+    Log(platform.Name + ": the engine didn't build for it (see above); its targets stay unavailable until it does "
+                        "(Build again)");
+    platform.Built = false;
+    return false;
   }
-  return platform.Built;
+  return true;
+}
+
+// Every selected platform's library, then the engine for each (the slow part, last).
+bool Hub::InstallBuildPlatforms(const fs::path &engineRoot, std::vector<BuildPlatform> &platforms, bool fetch) {
+  bool ok = true;
+  for (BuildPlatform &platform : platforms)
+    ok &= InstallBuildPlatform(engineRoot, platform, fetch);
+  for (BuildPlatform &platform : platforms)
+    ok &= BuildEngineForPlatform(engineRoot, platform);
+  return ok;
 }
 
 bool Hub::NameFree(const std::string &name) const {
@@ -247,17 +264,17 @@ bool Hub::InstallEngine(const std::string &ref, const std::string &label, const 
     if (!built)
       return false;
     // The build platforms: where and which ref, as this version says (it knows what works with it).
-    bool ok = true;
-    for (BuildPlatform platform : platforms) {
+    std::vector<BuildPlatform> chosen = platforms;
+    for (BuildPlatform &platform : chosen)
       for (const BuildPlatform &offered : engine.Features.BuildPlatforms)
         if (offered.Name == platform.Name) {
           platform.Repository = offered.Repository;
           platform.Ref = offered.Ref;
         }
-      ok &= InstallBuildPlatform(root, platform, true);
-      engine.BuildPlatforms.push_back(platform);
-      engine.WriteBuildPlatforms();
-    }
+    // Their libraries, then (once all the code is compiled) the engine for each: build-android.sh.
+    const bool ok = InstallBuildPlatforms(root, chosen, true);
+    engine.BuildPlatforms = chosen;
+    engine.WriteBuildPlatforms();
     return ok;
   });
   return true;
@@ -270,10 +287,8 @@ void Hub::RebuildEngine(const std::string &name) {
   RunInBackground("Building CatEngine " + name, [this, root = engine->Root, platforms = engine->BuildPlatforms]() mutable {
     if (!BuildEngine(root))
       return false;
-    bool ok = true; // (and its build platforms, against what it is now)
-    for (BuildPlatform &platform : platforms)
-      ok &= InstallBuildPlatform(root, platform, false);
-    return ok;
+    // (and its build platforms, against what it is now, and the engine for them)
+    return InstallBuildPlatforms(root, platforms, false);
   });
 }
 
@@ -311,7 +326,9 @@ void Hub::AddBuildPlatform(const std::string &name, const BuildPlatform &platfor
     return;
   RunInBackground("Adding " + platform.Name + " to " + name, [this, engine = *engine, platform]() mutable {
     BuildPlatform installed = platform;
-    const bool ok = InstallBuildPlatform(engine.Root, installed, true);
+    std::vector<BuildPlatform> one = {installed};
+    const bool ok = InstallBuildPlatforms(engine.Root, one, true);
+    installed = one.front();
     engine.ReadBuildPlatforms(); // (as it is now)
     if (BuildPlatform *existing = engine.FindBuildPlatform(installed.Name)) {
       installed.Visible = existing->Visible;
