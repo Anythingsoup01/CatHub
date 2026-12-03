@@ -275,9 +275,8 @@ constexpr ProjectTemplate kTemplates[] = {
      "A lit 3D scene with physics: a camera and a light over the ground, and a cube and a sphere that fall "
      "onto it when you press Play."},
     {"vr", "VR Ready", "A 3D world for headsets",
-     "The 3D scene on the Vulkan renderer, with the OpenXR package: it's downloaded as the project first "
-     "opens, and its XR Rig takes the camera's place. Needs an OpenXR runtime (SteamVR, Monado, WiVRn...); "
-     "without a headset, the rig's simulator stands in."},
+     "The 3D scene on the Vulkan renderer, with an XR Rig in the camera's place (the engine's own XR). "
+     "Needs an OpenXR runtime (SteamVR, Monado, WiVRn...); without a headset, the rig's simulator stands in."},
 };
 
 void DrawTemplateIcon(ImDrawList *draw, int index, ImVec2 c, ImU32 color, ImU32 back) {
