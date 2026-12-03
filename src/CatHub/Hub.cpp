@@ -284,11 +284,30 @@ void Hub::RebuildEngine(const std::string &name) {
   Engine *engine = FindEngine(name);
   if (!engine || m_Busy)
     return;
-  RunInBackground("Building CatEngine " + name, [this, root = engine->Root, platforms = engine->BuildPlatforms]() mutable {
+  RunInBackground("Building CatEngine " + name, [this, engine = *engine]() mutable {
+    const fs::path root = engine.Root;
     if (!BuildEngine(root))
       return false;
-    // (and its build platforms, against what it is now, and the engine for them)
-    return InstallBuildPlatforms(root, platforms, false);
+    // Its build platforms at the commits this engine says work with it (its Features.yaml, as
+    // it is now: the engine may have moved on since they were installed). One that differs is
+    // fetched again at that ref.
+    engine.ReadBuildPlatforms();
+    const EngineFeatures features = ReadFeatures(root);
+    std::error_code ec;
+    for (BuildPlatform &platform : engine.BuildPlatforms)
+      for (const BuildPlatform &offered : features.BuildPlatforms)
+        if (offered.Name == platform.Name && !offered.Ref.empty() &&
+            (offered.Ref != platform.Ref || offered.Repository != platform.Repository)) {
+          Log(platform.Name + ": this engine wants " + offered.Ref + " (installed: " +
+              (platform.Commit.empty() ? platform.Ref : platform.Commit) + "): fetching it");
+          platform.Repository = offered.Repository;
+          platform.Ref = offered.Ref;
+          fs::remove_all(engine.BuildPlatformsFolder() / platform.Name / "source", ec); // (cloned again)
+        }
+    // (then each built against the engine as it is now, and the engine for them)
+    const bool ok = InstallBuildPlatforms(root, engine.BuildPlatforms, false);
+    engine.WriteBuildPlatforms();
+    return ok;
   });
 }
 
